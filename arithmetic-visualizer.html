@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Longest Arithmetic Subarray Visualizer</title>
+<meta name="claude:search" content="Interactive visualizer for the LeetCode problem Longest Arithmetic Sequence After Changing At Most One Element. Enter an array and see the best arithmetic subarray and the one changed element as a bar chart.">
+<style>
+:root{--bg:#fafaf7;--fg:#1d1d1b;--mut:#6b6b66;--card:#fff;--bd:#dcdcd5;--bar:#b8c4d6;--sel:#2f6fed;--chg:#e8590c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--fg:#eeeee9;--mut:#9a9a93;--card:#222220;--bd:#3a3a36;--bar:#4a5568;--sel:#6ea1ff;--chg:#ff922b}}
+:root[data-theme="dark"]{--bg:#161615;--fg:#eeeee9;--mut:#9a9a93;--card:#222220;--bd:#3a3a36;--bar:#4a5568;--sel:#6ea1ff;--chg:#ff922b}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.3rem;margin:0 0 4px}
+p.sub{color:var(--mut);margin:0 0 16px;font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+label{font-size:.85rem;color:var(--mut);display:block;margin-bottom:6px}
+input{width:100%;padding:10px 12px;font-size:1rem;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font-family:ui-monospace,Menlo,monospace}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);cursor:pointer;font-size:.9rem}
+button.p{background:var(--sel);color:#fff;border-color:var(--sel)}
+.ans{font-size:1.1rem}.ans b{font-size:1.6rem}
+.chart{overflow-x:auto}
+.bars{display:flex;align-items:flex-end;gap:6px;height:220px;min-width:max-content;padding-top:20px}
+.b{width:44px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.b .v{font-size:.8rem;font-family:ui-monospace,monospace;margin-bottom:3px}
+.b .bar{width:100%;background:var(--bar);border-radius:5px 5px 0 0;min-height:3px}
+.b.sel .bar{background:var(--sel)}
+.b.chg .bar{background:var(--chg)}
+.b .i{font-size:.72rem;color:var(--mut);margin-top:4px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;color:var(--mut);margin-top:12px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.res{font-family:ui-monospace,monospace;font-size:.92rem;word-break:break-word}
+.err{color:var(--chg)}
+</style>
+</head>
+<body>
+<main>
+<h1>Longest Arithmetic Subarray</h1>
+<p class="sub">Change at most one element, then pick the longest arithmetic subarray.</p>
+
+<div class="card">
+<label for="inp">Array (comma separated, at least 4 numbers)</label>
+<input id="inp" value="9,7,5,10,1" autocomplete="off">
+<div class="row">
+<button class="p" id="go">Visualize</button>
+<button data-ex="9,7,5,10,1">Example 1</button>
+<button data-ex="1,2,6,7">Example 2</button>
+<button data-ex="1,3,5,7,2,4,6">Example 3</button>
+</div>
+<div id="err" class="err"></div>
+</div>
+
+<div class="card">
+<div class="ans">Answer: <b id="ans">–</b></div>
+<div class="res" id="desc"></div>
+</div>
+
+<div class="card">
+<div class="chart"><div class="bars" id="bars"></div></div>
+<div class="legend">
+<span><i style="background:var(--bar)"></i>unused</span>
+<span><i style="background:var(--sel)"></i>selected subarray</span>
+<span><i style="background:var(--chg)"></i>changed element (new value shown)</span>
+</div>
+</div>
+</main>
+<script>
+function solve(a){
+  const n=a.length,L=Array(n).fill(1),R=Array(n).fill(1);
+  L[1]=2;for(let i=2;i<n;i++)L[i]=(a[i]-a[i-1]===a[i-1]-a[i-2])?L[i-1]+1:2;
+  R[n-2]=2;for(let i=n-3;i>=0;i--)R[i]=(a[i+1]-a[i]===a[i+2]-a[i+1])?R[i+1]+1:2;
+  let best={len:0,s:0,e:0,ci:-1,nv:0};
+  const up=(len,s,e,ci,nv)=>{if(len>best.len)best={len,s,e,ci,nv}};
+  for(let i=0;i<n;i++){
+    up(L[i],i-L[i]+1,i,-1,0);
+    if(i<n-1){
+      const nv=i>=1?a[i]+(a[i]-a[i-1]):a[i+1];
+      up(L[i]+1,i-L[i]+1,i+1,i>=1?i+1:-1,nv);
+    }
+    if(i>0){
+      const nv=i<n-1?a[i]-(a[i+1]-a[i]):a[i-1];
+      up(R[i]+1,i-1,i+R[i]-1,i<n-1?i-1:-1,nv);
+    }
+  }
+  for(let i=1;i<n-1;i++){
+    const df=a[i+1]-a[i-1];if(df%2!==0)continue;const d=df/2;
+    const left=(i>=2&&a[i-1]-a[i-2]===d)?L[i-1]:1;
+    const right=(i+2<n&&a[i+2]-a[i+1]===d)?R[i+1]:1;
+    up(left+1+right,i-left,i+right,i,(a[i-1]+a[i+1])/2);
+  }
+  return best;
+}
+function render(){
+  const err=document.getElementById('err');err.textContent='';
+  const a=document.getElementById('inp').value.split(',').map(s=>s.trim()).filter(s=>s!=='').map(Number);
+  if(a.length<4||a.some(x=>!Number.isInteger(x))){err.textContent='Enter at least 4 integers, separated by commas.';return}
+  const r=solve(a);
+  document.getElementById('ans').textContent=r.len;
+  const out=a.slice(r.s,r.e+1).map((x,k)=>r.s+k===r.ci?r.nv:x);
+  document.getElementById('desc').textContent=
+    (r.ci>=0?'Change index '+r.ci+' ('+a[r.ci]+' → '+r.nv+'). ':'No change needed. ')+
+    'Subarray ['+r.s+'..'+r.e+']: '+out.join(', ');
+  const vals=a.map((x,i)=>i===r.ci?r.nv:x);
+  const mx=Math.max(...vals.map(Math.abs),1),H=160;
+  document.getElementById('bars').innerHTML=a.map((x,i)=>{
+    const sel=i>=r.s&&i<=r.e,ch=i===r.ci&&sel,v=ch?r.nv:x;
+    return '<div class="b'+(ch?' chg':sel?' sel':'')+'"><div class="v">'+(ch?x+'→'+v:v)+'</div><div class="bar" style="height:'+Math.max(3,Math.abs(v)/mx*H)+'px"></div><div class="i">'+i+'</div></div>';
+  }).join('');
+}
+document.getElementById('go').onclick=render;
+document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter')render()});
+document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{document.getElementById('inp').value=b.dataset.ex;render()});
+render();
+</script>
+</body>
+</html>
